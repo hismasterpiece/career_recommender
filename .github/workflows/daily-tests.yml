@@ -1,0 +1,96 @@
+# Daily tests: runs the whole R pipeline and the test suite every night, on every push and pull request
+# to main, and on demand from the Actions tab ("Run workflow").
+#
+# Schedule: GitHub cron times are UTC. "0 0 * * *" = 00:00 UTC every day.
+# To run at midnight in another time zone, shift the hour, e.g. "0 22 * * *" for midnight in UTC+2.
+# GitHub can start scheduled runs a few minutes late, and pauses schedules after 60 days without commits.
+
+name: Daily tests
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  pipeline-and-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true   # prebuilt Linux packages, much faster installs
+
+      - name: Install R packages
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          # Same list as R/00_setup.R. There is no DESCRIPTION file, so packages are named here.
+          packages: |
+            any::tidyverse
+            any::httr2
+            any::rvest
+            any::jsonlite
+            any::janitor
+            any::readxl
+            any::fs
+            any::here
+            any::scales
+            any::ggrepel
+            any::testthat
+
+      # O*NET and BLS files are versioned (O*NET 29.3, BLS May 2024), so keep them between runs.
+      # Change the key when you change the versions in R/01_download_data.R.
+      - name: Restore downloaded data
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: raw-data-onet-29_3-oews-24-v1
+
+      - name: 00 Setup folders
+        run: Rscript R/00_setup.R
+
+      - name: 01 Download O*NET and BLS data
+        run: Rscript R/01_download_data.R
+
+      - name: 02 Tidy O*NET and wages
+        run: Rscript R/02_tidy_onet.R
+
+      - name: 03 Pilot plots
+        run: Rscript R/03_eda_pilot.R
+
+      - name: 04 Candidate options
+        run: Rscript R/04_candidate_options.R
+
+      - name: 05 O*NET overview
+        run: Rscript R/05_onet_overview.R
+
+      - name: 06 Logistic model
+        run: Rscript R/06_logistic_model.R
+
+      - name: 07 Pay and satisfaction
+        run: Rscript R/07_pay_and_satisfaction.R
+
+      - name: 08 Data for the insights page
+        run: Rscript R/08_insights_page_data.R
+
+      - name: Run tests
+        if: always()   # run the tests even if a script failed, so the log shows what broke
+        run: Rscript tests/run_tests.R
+
+      - name: Upload figures and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-output
+          path: output/
+          retention-days: 14

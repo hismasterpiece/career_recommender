@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Career Data Insights</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Same palette and type as the Career Options Finder (index.html), so the two pages read as one tool.
+     Layout: a sticky section menu over a single column of chart cards; cards pair up on wide screens. */
+  :root {
+    --bg: #f2f5f8; --surface: #ffffff; --surface-2: #f7f9fb; --ink: #12202c; --muted: #566877; --line: #d8e0e8;
+    --accent: #0a6c70; --accent-ink: #ffffff; --accent-soft: #dcf0ef; --star: #a65f00; --star-soft: #fdf1d6;
+    --grid: #e6ecf1;
+    --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d141b; --surface: #141e27; --surface-2: #101922; --ink: #e5ecf2; --muted: #95a6b5; --line: #263543;
+      --accent: #4cc2bb; --accent-ink: #062524; --accent-soft: #113332; --star: #f1b54a; --star-soft: #2a2312;
+      --grid: #1d2a36; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d141b; --surface: #141e27; --surface-2: #101922; --ink: #e5ecf2; --muted: #95a6b5; --line: #263543;
+    --accent: #4cc2bb; --accent-ink: #062524; --accent-soft: #113332; --star: #f1b54a; --star-soft: #2a2312;
+    --grid: #1d2a36; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body);
+    padding-block: 0 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+  h1 { font-size: clamp(1.7rem, 3.2vw + 0.6rem, 2.5rem); letter-spacing: -0.01em; }
+  h2 { font-size: 1.45rem; }
+  h3 { font-size: 1.05rem; }
+  p { margin: 0; }
+  a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .lede { max-width: 70ch; margin-top: 8px; }
+  .lede b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.85rem; }
+
+  /* Page switcher shared with index.html, plus section links */
+  .topnav {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding-block: 12px;
+    border-bottom: 1px solid var(--line); margin-bottom: 4px;
+  }
+  .topnav .pages { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .topnav .pages a { text-decoration: none; color: var(--ink); padding: 5px 14px; border-radius: 999px; font-weight: 600; font-size: 0.9rem; }
+  .topnav .pages a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+  .topnav .sections { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.88rem; }
+  .topnav .sections a { color: var(--muted); text-decoration: none; }
+  .topnav .sections a:hover { color: var(--accent); text-decoration: underline; }
+
+  section.block { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 70px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .note { color: var(--muted); font-size: 0.88rem; max-width: 80ch; }
+  .label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .chart { position: relative; min-width: 0; }
+  select { font: inherit; color: inherit; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; max-width: 100%; }
+  .control { display: flex; flex-direction: column; gap: 4px; max-width: 420px; }
+
+  /* Horizontal bars, range bars and diverging bars share one three-column grid: label | lane | value */
+  .rows { display: grid; grid-template-columns: minmax(0, max-content) minmax(80px, 1fr) auto; gap: 7px 12px; align-items: center; font-size: 0.88rem; }
+  .rows .lbl { line-height: 1.25; max-width: 26ch; overflow-wrap: anywhere; }
+  .rows .lbl small { color: var(--muted); font-size: 0.8rem; }
+  .rows .lane { position: relative; height: 14px; }
+  .rows .lane.track { background: var(--grid); border-radius: 3px; }
+  .rows .fill { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
+  .rows .fill.neg { background: var(--star); }
+  .rows .zero { position: absolute; top: -4px; bottom: -4px; border-left: 1px solid var(--muted); }
+  .rows .band { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; background: var(--accent); opacity: 0.3; }
+  .rows .dot { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--accent); }
+  .rows .mid::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--grid); }
+  .rows .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; font-size: 0.84rem; }
+  .rows .val small { color: var(--muted); }
+  .rows .hl { font-weight: 600; }
+  .axis { position: relative; height: 16px; color: var(--muted); font-family: var(--font-mono); font-size: 0.75rem; }
+  .axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .axis span:first-child { transform: none; }
+  .axis span:last-child { transform: translateX(-100%); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.82rem; color: var(--muted); }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); margin-right: 5px; vertical-align: -1px; }
+  .legend i.band { width: 20px; border-radius: 3px; opacity: 0.3; }
+
+  /* Heatmaps */
+  .scroll { overflow-x: auto; }
+  .heat { display: grid; gap: 3px; font-size: 0.85rem; min-width: 420px; }
+  .heat .hd { color: var(--muted); text-align: center; font-size: 0.8rem; }
+  .heat .rl { display: flex; align-items: center; padding-right: 10px; }
+  .heat .cell { position: relative; height: 36px; border-radius: 3px; display: flex; align-items: center; justify-content: center; overflow: hidden; font-family: var(--font-mono); font-size: 0.82rem; }
+  .heat .cell .bg { position: absolute; inset: 0; background: var(--accent); }
+  .heat .cell span { position: relative; }
+
+  /* Scatter plots */
+  .scatter svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .scatter text { fill: var(--muted); font: 11px var(--font-mono); }
+  .scatter .gridline { stroke: var(--grid); }
+  .scatter .axisline { stroke: var(--muted); }
+  .scatter .pt { fill: var(--accent); fill-opacity: 0.4; }
+  .scatter .fit { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .scatter .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+
+  .tip { position: absolute; z-index: 10; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; font-size: 0.82rem; line-height: 1.4; max-width: 260px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.12); }
+  .tip .t2 { color: var(--muted); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+  td.r, th.r { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+  .facts div { display: flex; flex-direction: column; }
+  .facts dt { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .facts dd { margin: 0; font-weight: 600; }
+  .missing { padding: 18px; border: 1px dashed var(--line); border-radius: 10px; background: var(--surface); }
+  .foot { font-size: 0.82rem; color: var(--muted); max-width: 90ch; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="topnav" aria-label="Pages">
+    <div class="pages">
+      <a href="index.html">Career Options Finder</a>
+      <a href="insights.html" aria-current="page">Data insights</a>
+    </div>
+    <div class="sections">
+      <a href="#pay">Pay</a>
+      <a href="#satisfaction">Satisfaction</a>
+      <a href="#overview">The database</a>
+      <a href="#explorer">Occupation profiles</a>
+    </div>
+  </nav>
+
+  <header>
+    <h1>Career Data Insights</h1>
+    <p class="lede muted">What the O*NET occupation database and U.S. wage data say about skills, education, pay and what makes a job satisfying. The same data drives the Career Options Finder.</p>
+  </header>
+
+  <div id="missing" class="missing" hidden>
+    <b>No data found.</b> This page reads <code>insights-data.js</code> from the same folder. Run <code>Rscript R/08_insights_page_data.R</code> (after scripts 01 and 02) to create it.
+  </div>
+
+  <!-- ===== Pay ===== -->
+  <section class="block" id="pay">
+    <div>
+      <h2>Skills, education and pay</h2>
+      <p class="lede" id="pay-lede"></p>
+      <p class="note" style="margin-top:6px">Wages: BLS Occupational Employment and Wage Statistics, annual median per occupation. BLS does not publish medians above its top-code cap, so the best-paid occupations (many physicians) are left out and the top of each range reads low. Correlation is not cause: skills that track pay also track seniority and education.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>Median pay by typical education</h3>
+        <p class="note">Dot: median of occupation medians. Band: middle half of occupations.</p>
+        <div class="legend"><span><i></i>Median</span><span><i class="band"></i>25th to 75th percentile</span></div>
+        <div class="chart" id="c-pay-edu"></div>
+      </div>
+      <div class="card">
+        <h3>Median pay by Job Zone</h3>
+        <p class="note">Job Zone is the preparation an occupation needs, from 1 (little or none) to 5 (extensive, often a graduate degree).</p>
+        <div class="chart" id="c-pay-zone"></div>
+      </div>
+      <div class="card wide">
+        <h3>Which skills and knowledge track pay</h3>
+        <p class="note">Spearman rank correlation between each O*NET importance rating and median wage, across occupations.</p>
+        <div class="grid">
+          <div><p class="label">Strongest positive link</p><div class="chart" id="c-cor-top"></div></div>
+          <div><p class="label">Most negative link</p><div class="chart" id="c-cor-low"></div></div>
+        </div>
+      </div>
+      <div class="card wide">
+        <h3>Skill importance against pay</h3>
+        <label class="control"><span class="label">Skill</span><select id="pick-skill"></select></label>
+        <p class="note">Each dot is one occupation. Pay is on a log scale; the dashed line is a least-squares fit of log wage on importance. Rank correlation for this skill: <b class="num" id="pick-skill-r"></b>.</p>
+        <div class="chart scatter" id="c-skill-pay"></div>
+      </div>
+      <div class="card">
+        <h3>Median pay by first interest</h3>
+        <p class="note">Each occupation's strongest Holland (RIASEC) interest type.</p>
+        <div class="chart" id="c-pay-interest"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Satisfaction ===== -->
+  <section class="block" id="satisfaction">
+    <div>
+      <h2>Tasks, work values and satisfaction</h2>
+      <p class="lede" id="sat-lede"></p>
+      <p class="note" style="margin-top:6px">Neither O*NET nor BLS surveys how satisfied workers are. O*NET's Work Values rate, from 1 to 7, how far an occupation can satisfy six needs; analysts set them. Task count is the number of task statements O*NET lists, which partly reflects how the occupation was surveyed. Working Conditions includes pay and job security, so part of its link with pay is built in.</p>
+    </div>
+    <div class="grid">
+      <div class="card wide">
+        <h3>Number of tasks against a work value</h3>
+        <label class="control"><span class="label">Work value</span><select id="pick-value"></select></label>
+        <p class="note">Each dot is one occupation; the dashed line is a least-squares fit. Rank correlation with task count: <b class="num" id="pick-value-r"></b>.</p>
+        <div class="chart scatter" id="c-tasks-value"></div>
+      </div>
+      <div class="card">
+        <h3>Link with number of tasks</h3>
+        <p class="note">Spearman rank correlation between task count and each work value.</p>
+        <div class="chart" id="c-wv-tasks"></div>
+      </div>
+      <div class="card">
+        <h3>Link with pay</h3>
+        <p class="note">Spearman rank correlation between median wage and each work value.</p>
+        <div class="chart" id="c-wv-pay"></div>
+      </div>
+      <div class="card wide">
+        <h3>Work values by Job Zone</h3>
+        <p class="note">Average score (1 to 7) of occupations in each Job Zone. Darker cells score higher.</p>
+        <div class="scroll"><div class="chart" id="c-wv-zone"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Overview ===== -->
+  <section class="block" id="overview">
+    <div>
+      <h2>The database at a glance</h2>
+      <p class="lede" id="ov-lede"></p>
+    </div>
+    <div class="grid">
+      <div class="card wide">
+        <h3>What O*NET describes for each occupation</h3>
+        <div class="scroll"><table>
+          <thead><tr><th>Domain</th><th>File</th><th class="r">Descriptors</th><th class="r">Occupations</th><th class="r">Rows</th></tr></thead>
+          <tbody id="t-catalog"></tbody>
+        </table></div>
+      </div>
+      <div class="card"><h3>Occupations by Job Zone</h3><div class="chart" id="c-zones"></div></div>
+      <div class="card"><h3>First interest (RIASEC)</h3><div class="chart" id="c-interests"></div></div>
+      <div class="card wide">
+        <h3>Interest by Job Zone</h3>
+        <p class="note">Number of occupations for each first interest and Job Zone.</p>
+        <div class="scroll"><div class="chart" id="c-int-zone"></div></div>
+      </div>
+      <div class="card"><h3>Typical required education</h3><p class="note">Most-reported education level per occupation.</p><div class="chart" id="c-education"></div></div>
+      <div class="card">
+        <h3>Skill importance across occupations</h3>
+        <p class="note">Average importance (1 to 5).</p>
+        <p class="label">Most important</p><div class="chart" id="c-skills-top"></div>
+        <p class="label">Least important</p><div class="chart" id="c-skills-low"></div>
+      </div>
+      <div class="card"><h3>Hot technologies</h3><p class="note">Occupations listing each technology most often named in job postings. Top 15.</p><div class="chart" id="c-hot"></div></div>
+    </div>
+  </section>
+
+  <!-- ===== Explorer ===== -->
+  <section class="block" id="explorer">
+    <div>
+      <h2>Occupation interest profiles</h2>
+      <p class="lede muted">Pick an occupation to see its RIASEC interest scores (1 to 7). The recommender compares profiles like these.</p>
+    </div>
+    <div class="card">
+      <label class="control"><span class="label">Occupation</span><select id="pick-occ"></select></label>
+      <dl class="facts" id="occ-facts"></dl>
+      <div class="chart" id="c-profile"></div>
+    </div>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<script src="insights-data.js"></script>
+<script>
+/* ---------- helpers ---------- */
+const D = window.INSIGHTS;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+const usd = (n) => "$" + fmt(n);
+const usdK = (n) => n >= 1000 ? "$" + Math.round(n / 1000) + "K" : "$" + n;
+const r2 = (n) => (+n).toFixed(2);
+const RIASEC = ["Realistic", "Investigative", "Artistic", "Social", "Enterprising", "Conventional"];
+const ZONE_NAMES = { 1: "Little or none", 2: "Some", 3: "Medium", 4: "Considerable", 5: "Extensive" };
+
+// A tooltip that lives inside a chart container
+function tipFor(box) {
+  const t = el("div", "tip"); t.hidden = true; box.appendChild(t);
+  return {
+    show(ev, a, b) {
+      t.replaceChildren(el("div", null, a), el("div", "t2", b)); t.hidden = false;
+      const r = box.getBoundingClientRect();
+      const x = Math.min(ev.clientX - r.left + 12, r.width - t.offsetWidth - 4);
+      t.style.left = Math.max(0, x) + "px"; t.style.top = (ev.clientY - r.top + 14) + "px";
+    },
+    hide() { t.hidden = true; },
+  };
+}
+function hover(nodes, tip, a, b) { nodes.forEach((n) => { n.addEventListener("pointermove", (ev) => tip.show(ev, a, b)); n.addEventListener("pointerleave", tip.hide); }); }
+
+/* Horizontal bars: rows = [{label, value, sub?}] */
+function bars(box, rows, { max, format = fmt, tipText, highlight } = {}) {
+  box.replaceChildren();
+  const m = max ?? Math.max(...rows.map((r) => r.value));
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  const g = el("div", "rows"); g.setAttribute("role", "list");
+  const tip = tipFor(box);
+  for (const r of rows) {
+    const lbl = el("span", "lbl" + (highlight && highlight(r) ? " hl" : ""), r.label);
+    const lane = el("div", "lane track"); const f = el("div", "fill"); f.style.left = "0"; f.style.width = (r.value / m * 100) + "%";
+    if (highlight && !highlight(r)) f.style.opacity = "0.45";
+    lane.appendChild(f);
+    const val = el("span", "val", format(r.value));
+    hover([lbl, lane, val], tip, r.label, tipText ? tipText(r) : `${format(r.value)} · ${(r.value / total * 100).toFixed(1)}% of total`);
+    g.append(lbl, lane, val);
+  }
+  box.appendChild(g);
+}
+
+/* Range bars for pay: rows = [{label, n, p25, median, p75}] */
+function ranges(box, rows) {
+  box.replaceChildren();
+  // Axis ends at the next $50K step above the widest band, with a tick every $50K
+  const step = 50000, hi = Math.ceil(Math.max(...rows.map((r) => r.p75)) / step) * step;
+  const pct = (v) => (v / hi * 100) + "%";
+  const g = el("div", "rows"); const tip = tipFor(box);
+  for (const r of rows) {
+    const lbl = el("span", "lbl", r.label);
+    const lane = el("div", "lane mid");
+    const band = el("div", "band"); band.style.left = pct(r.p25); band.style.width = `calc(${pct(r.p75)} - ${pct(r.p25)})`;
+    const dot = el("div", "dot"); dot.style.left = pct(r.median);
+    lane.append(band, dot);
+    const val = el("span", "val"); val.append(usd(r.median), el("small", null, ` · ${r.n} occ.`));
+    hover([lbl, lane, val], tip, r.label, `Median ${usd(r.median)} · middle half ${usd(r.p25)} to ${usd(r.p75)} · ${r.n} occupations`);
+    g.append(lbl, lane, val);
+  }
+  g.appendChild(el("span"));
+  const axis = el("div", "axis");
+  for (let v = 0; v <= hi; v += step) { const s = el("span", null, usdK(v)); s.style.left = pct(v); axis.appendChild(s); }
+  g.append(axis, el("span"));
+  box.appendChild(g);
+}
+
+/* Diverging bars for correlations: rows = [{label, sub?, r, tip}] */
+function diverging(box, rows, [lo, hi] = [-0.4, 0.8]) {
+  box.replaceChildren();
+  const x = (v) => (v - lo) / (hi - lo) * 100;
+  const g = el("div", "rows"); const tip = tipFor(box);
+  for (const r of rows) {
+    const lbl = el("span", "lbl", r.label + (r.sub ? " " : "")); if (r.sub) lbl.appendChild(el("small", null, r.sub));
+    const lane = el("div", "lane");
+    const f = el("div", "fill" + (r.r < 0 ? " neg" : "")); f.style.left = x(Math.min(0, r.r)) + "%"; f.style.width = Math.abs(x(r.r) - x(0)) + "%";
+    const z = el("div", "zero"); z.style.left = x(0) + "%";
+    lane.append(f, z);
+    const val = el("span", "val", r2(r.r));
+    hover([lbl, lane, val], tip, r.label, r.tip);
+    g.append(lbl, lane, val);
+  }
+  box.appendChild(g);
+}
+
+/* Heatmap: cells = [{row, col, value, text?}] */
+function heatmap(box, rowNames, colNames, cells, { format = fmt, tipText } = {}) {
+  box.replaceChildren();
+  const g = el("div", "heat"); g.style.gridTemplateColumns = `minmax(0, max-content) repeat(${colNames.length}, minmax(48px, 1fr))`;
+  g.setAttribute("role", "img");
+  const vals = cells.map((c) => c.value).filter((v) => v != null);
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const tip = tipFor(box);
+  g.appendChild(el("div"));
+  colNames.forEach((c) => g.appendChild(el("div", "hd", c.label)));
+  for (const rn of rowNames) {
+    g.appendChild(el("div", "rl", rn));
+    for (const c of colNames) {
+      const cell = cells.find((x) => x.row === rn && x.col === c.key);
+      const d = el("div", "cell"); const bg = el("div", "bg");
+      const k = cell && cell.value != null ? (cell.value - lo) / ((hi - lo) || 1) : 0;
+      bg.style.opacity = 0.08 + 0.88 * k;
+      const s = el("span", null, cell && cell.value != null ? format(cell.value) : "–");
+      if (k > 0.55) s.style.color = "var(--accent-ink)";
+      d.append(bg, s);
+      if (cell) hover([d], tip, `${rn} · ${c.label}`, tipText ? tipText(cell) : format(cell.value));
+      g.appendChild(d);
+    }
+  }
+  box.appendChild(g);
+}
+
+/* Scatter with least-squares line: pts = [{x, y, t}] */
+function scatter(box, pts, { xDomain, yDomain, logY = false, yTicks, xTicks, yFormat, xLabel, tipText }) {
+  box.replaceChildren();
+  const W = Math.max(300, box.clientWidth || 700), H = Math.round(Math.min(420, Math.max(280, W * 0.48)));
+  const m = { t: 10, r: 14, b: 40, l: 56 };
+  const sx = (v) => m.l + (v - xDomain[0]) / (xDomain[1] - xDomain[0]) * (W - m.l - m.r);
+  const ty = (v) => logY ? Math.log(v) : v;
+  const sy = (v) => { const c = Math.min(Math.max(v, yDomain[0]), yDomain[1]); return H - m.b - (ty(c) - ty(yDomain[0])) / (ty(yDomain[1]) - ty(yDomain[0])) * (H - m.t - m.b); };
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", xLabel);
+  const add = (tag, attrs, cls, text) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (cls) n.setAttribute("class", cls); if (text != null) n.textContent = text; svg.appendChild(n); return n; };
+  for (const t of yTicks) { add("line", { x1: m.l, x2: W - m.r, y1: sy(t), y2: sy(t) }, "gridline"); add("text", { x: m.l - 8, y: sy(t) + 4, "text-anchor": "end" }, null, yFormat(t)); }
+  add("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }, "axisline");
+  for (const t of xTicks) add("text", { x: sx(t), y: H - m.b + 16, "text-anchor": "middle" }, null, t);
+  add("text", { x: (m.l + W - m.r) / 2, y: H - 4, "text-anchor": "middle" }, null, xLabel);
+  for (const p of pts) add("circle", { cx: sx(p.x), cy: sy(p.y), r: 3 }, "pt");
+  // least-squares fit (on log y when the axis is logarithmic)
+  const n = pts.length, mx = pts.reduce((s, p) => s + p.x, 0) / n, my = pts.reduce((s, p) => s + ty(p.y), 0) / n;
+  let sxy = 0, sxx = 0; for (const p of pts) { sxy += (p.x - mx) * (ty(p.y) - my); sxx += (p.x - mx) ** 2; }
+  const b = sxy / sxx, a = my - b * mx, inv = (v) => logY ? Math.exp(v) : v;
+  const x0 = Math.min(...pts.map((p) => p.x)), x1 = Math.max(...pts.map((p) => p.x));
+  add("line", { x1: sx(x0), x2: sx(x1), y1: sy(inv(a + b * x0)), y2: sy(inv(a + b * x1)) }, "fit");
+  const ring = add("circle", { r: 6, visibility: "hidden" }, "ring");
+  box.appendChild(svg);
+  const tip = tipFor(box);
+  svg.addEventListener("pointermove", (ev) => {
+    const r = svg.getBoundingClientRect(), k = W / r.width;
+    const px = (ev.clientX - r.left) * k, py = (ev.clientY - r.top) * k;
+    let best = null, bd = Infinity;
+    for (const p of pts) { const d = (sx(p.x) - px) ** 2 + (sy(p.y) - py) ** 2; if (d < bd) { bd = d; best = p; } }
+    if (!best) return;
+    ring.setAttribute("cx", sx(best.x)); ring.setAttribute("cy", sy(best.y)); ring.setAttribute("visibility", "visible");
+    tip.show(ev, best.t, tipText(best));
+  });
+  svg.addEventListener("pointerleave", () => { ring.setAttribute("visibility", "hidden"); tip.hide(); });
+}
+
+/* ---------- draw everything ---------- */
+function drawPay() {
+  const P = D.pay, top = P.cor[0];
+  const edu = Object.fromEntries(P.education.map((r) => [r.group, r]));
+  $("pay-lede").innerHTML = "";
+  $("pay-lede").append(
+    "Across ", el("b", null, fmt(D.meta.occupations_with_pay)), " occupations with a published median wage, ",
+    el("b", null, top.feature), " tracks pay most closely, with a rank correlation of ", el("b", null, r2(top.r)),
+    ". The typical median wage rises from ", el("b", null, usd(edu["High school diploma"].median)),
+    " where a high school diploma is the usual requirement to ", el("b", null, usd(edu["Bachelor's degree"].median)),
+    " for a bachelor's degree and ", el("b", null, usd(edu["Doctoral or professional"].median)), " for a doctoral or professional degree.");
+
+  ranges($("c-pay-edu"), P.education.map((r) => ({ ...r, label: r.group })));
+  ranges($("c-pay-zone"), P.zone.map((r) => ({ ...r, label: `Zone ${r.group} · ${ZONE_NAMES[r.group]}` })));
+  ranges($("c-pay-interest"), P.interest.map((r) => ({ ...r, label: r.group })));
+
+  const corRow = (r) => ({ label: r.feature, sub: r.type.toLowerCase(), r: r.r, tip: `${r.type}: rank correlation with median wage ${r2(r.r)}` });
+  diverging($("c-cor-top"), P.cor.slice(0, 10).map(corRow));
+  diverging($("c-cor-low"), P.cor.filter((r) => r.r < 0).sort((a, b) => a.r - b.r).slice(0, 8).map(corRow));
+
+  const sel = $("pick-skill");
+  const skillCor = P.cor.filter((r) => r.type === "Skill");
+  sel.replaceChildren(...skillCor.map((r) => new Option(r.feature, r.feature)));
+  const drawSkill = () => {
+    const s = sel.value, j = P.points.skills.indexOf(s);
+    $("pick-skill-r").textContent = r2(skillCor.find((r) => r.feature === s).r);
+    const pts = P.points.rows.filter((o) => o.v[j] != null).map((o) => ({ x: o.v[j], y: o.w, t: o.t }));
+    scatter($("c-skill-pay"), pts, { xDomain: [1, 5], yDomain: [20000, 250000], logY: true, yTicks: [25000, 50000, 100000, 200000],
+      xTicks: [1, 2, 3, 4, 5], yFormat: usdK, xLabel: `${s} importance (1 to 5)`, tipText: (p) => `${usd(p.y)} median · ${s} ${r2(p.x)}` });
+  };
+  sel.addEventListener("change", drawSkill);
+  return drawSkill;
+}
+
+function drawValues() {
+  const V = D.values;
+  const tr = V.cor.map((r) => r.with_tasks), topPay = [...V.cor].sort((a, b) => b.with_pay - a.with_pay)[0];
+  $("sat-lede").replaceChildren(
+    "Across ", el("b", null, fmt(D.meta.occupations_with_values)), " occupations, having fewer tasks does not go with higher work-value scores: the link with task count runs only from ",
+    el("b", null, r2(Math.min(...tr))), " to ", el("b", null, r2(Math.max(...tr))), ". Pay tracks ", el("b", null, topPay.value),
+    " most closely, at ", el("b", null, r2(topPay.with_pay)), ".");
+
+  const sorted = (k) => [...V.cor].sort((a, b) => b[k] - a[k]);
+  diverging($("c-wv-tasks"), sorted("with_tasks").map((r) => ({ label: r.value, r: r.with_tasks, tip: `Rank correlation with number of tasks: ${r2(r.with_tasks)}` })), [-0.2, 1]);
+  diverging($("c-wv-pay"), sorted("with_pay").map((r) => ({ label: r.value, r: r.with_pay, tip: `Rank correlation with median wage: ${r2(r.with_pay)}` })), [-0.2, 1]);
+
+  heatmap($("c-wv-zone"), V.points.values, [1, 2, 3, 4, 5].map((z) => ({ key: z, label: "Zone " + z })),
+    V.zone.map((r) => ({ row: r.value, col: r.zone, value: r.mean, n: r.occupations })),
+    { format: r2, tipText: (c) => `Mean ${r2(c.value)} of 7 · ${c.n} occupations` });
+
+  const sel = $("pick-value");
+  sel.replaceChildren(...V.points.values.map((v) => new Option(v, v)));
+  const drawValue = () => {
+    const v = sel.value, j = V.points.values.indexOf(v);
+    $("pick-value-r").textContent = r2(V.cor.find((r) => r.value === v).with_tasks);
+    const pts = V.points.rows.filter((o) => o.v[j] != null).map((o) => ({ x: o.tasks, y: o.v[j], t: o.t }));
+    const xmax = Math.ceil(Math.max(...pts.map((p) => p.x)) / 10) * 10;
+    scatter($("c-tasks-value"), pts, { xDomain: [0, xmax], yDomain: [1, 7], yTicks: [1, 2, 3, 4, 5, 6, 7],
+      xTicks: Array.from({ length: xmax / 10 + 1 }, (_, i) => i * 10), yFormat: (t) => t, xLabel: "Number of task statements",
+      tipText: (p) => `${p.x} tasks · ${v} ${r2(p.y)} of 7` });
+  };
+  sel.addEventListener("change", drawValue);
+  return drawValue;
+}
+
+function drawOverview() {
+  const O = D.overview, total = O.zones.reduce((s, r) => s + r.occupations, 0);
+  $("ov-lede").replaceChildren(
+    "O*NET ", D.meta.onet, " rates ", el("b", null, fmt(total)), " occupations on abilities, knowledge, skills, work activities, work context, work styles, work values and interests. The most common first interest is ",
+    el("b", null, O.interests[0].interest), " (", el("b", null, fmt(O.interests[0].occupations)), " occupations).");
+
+  $("t-catalog").replaceChildren(...O.catalog.map((r) => {
+    const tr = el("tr");
+    tr.append(el("td", null, r.domain), el("td", "muted", r.file), el("td", "r", r.descriptors == null ? "–" : fmt(r.descriptors)),
+              el("td", "r", fmt(r.occupations)), el("td", "r", fmt(r.rows)));
+    return tr;
+  }));
+  bars($("c-zones"), O.zones.map((r) => ({ label: `Zone ${r.zone} · ${ZONE_NAMES[r.zone]}`, value: r.occupations })));
+  bars($("c-interests"), O.interests.map((r) => ({ label: r.interest, value: r.occupations })));
+  heatmap($("c-int-zone"), RIASEC, [1, 2, 3, 4, 5].map((z) => ({ key: z, label: "Zone " + z })),
+    O.interest_zone.map((r) => ({ row: r.interest, col: r.zone, value: r.occupations })),
+    { tipText: (c) => `${fmt(c.value)} occupations` });
+  bars($("c-education"), O.education.map((r) => ({ label: r.education, value: r.occupations })));
+  const skillOpts = { max: 5, format: r2, tipText: (r) => `Mean importance ${r2(r.value)} of 5` };
+  bars($("c-skills-top"), O.skills.slice(0, 10).map((r) => ({ label: r.skill, value: r.mean_importance })), skillOpts);
+  bars($("c-skills-low"), O.skills.slice(-5).reverse().map((r) => ({ label: r.skill, value: r.mean_importance })), skillOpts);
+  bars($("c-hot"), O.hot_tech.map((r) => ({ label: r.technology, value: r.occupations })),
+    { tipText: (r) => `${fmt(r.value)} occupations · ${Math.round(r.value / total * 100)}% of all` });
+}
+
+function drawExplorer() {
+  const sel = $("pick-occ");
+  sel.replaceChildren(...D.occupations.map((o) => new Option(o.title, o.code)));
+  sel.value = D.occupations.some((o) => o.code === "15-2051.00") ? "15-2051.00" : D.occupations[0].code;
+  const draw = () => {
+    const o = D.occupations.find((x) => x.code === sel.value);
+    const facts = [["O*NET-SOC code", o.code], ["First interest", o.first_interest ?? "–"], ["Job Zone", o.job_zone ?? "–"], ["Typical education", o.education ?? "Not rated"]];
+    $("occ-facts").replaceChildren(...facts.map(([k, v]) => { const d = el("div"); d.append(el("dt", null, k), el("dd", null, String(v))); return d; }));
+    bars($("c-profile"), RIASEC.map((t) => ({ label: t, value: o[t] })),
+      { max: 7, format: r2, highlight: (r) => r.label === o.first_interest, tipText: (r) => `${o.title}: ${r2(r.value)} on a 1 to 7 scale` });
+  };
+  sel.addEventListener("change", draw);
+  draw();
+}
+
+if (!D) {
+  $("missing").hidden = false;
+} else {
+  const redrawSkill = drawPay(), redrawValue = drawValues();
+  drawOverview(); drawExplorer();
+  redrawSkill(); redrawValue();
+  // Scatter plots size themselves to their card, so redraw them when the window is resized
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { redrawSkill(); redrawValue(); }, 150); });
+  $("foot").textContent = `Data: O*NET ${D.meta.onet} database (onetcenter.org) and BLS Occupational Employment and Wage Statistics, ${D.meta.bls}. Built ${D.meta.built} by R/08_insights_page_data.R.`;
+}
+</script>
+</body>
+</html>
