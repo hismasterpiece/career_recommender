@@ -48,8 +48,7 @@ Open `app/index.html` in any browser. Two linked pages share one navigation bar:
 ## Status
 
 Scripts 01 and 02's inputs were checked against the downloaded O*NET 29.3 and BLS OEWS May 2024 files
-(column names, scale IDs, work-context element names, pilot SOC codes). They have not been executed in R
-by the author, so read the console output and report any error.
+(column names, scale IDs, work-context element names, pilot SOC codes).
 
 Script 06 was written after its logic was replicated in Python on the same O*NET/BLS files (expected
 precision@5: similarity only about 0.53, filter about 0.65, logistic regression about 0.65; AUC about 0.65,
