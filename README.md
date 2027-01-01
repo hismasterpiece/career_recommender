@@ -1,11 +1,4 @@
-# Explainable career recommender
-
-Weeks 1-8 code: data acquisition, tidying and first exploratory analysis in R.
-
-## How to open
-
-Open this folder in RStudio or VS Code, or `setwd()` to it. `here::here()` finds the project root from the
-`.git` folder, so paths work even if R starts inside `R/`. Check with `here::here()`.
+# career recommender
 
 ## Run order
 
